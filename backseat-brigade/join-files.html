@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!--
+  =====================================================================
+  JOIN FILES                                      join-files.html
+
+  WHAT THIS FILE IS FOR
+  Joins the project's files into the single file that streamers use, after
+  checking them for mistakes. Open this page in a browser and follow the steps.
+
+  IN THIS FILE  (press Ctrl+F and search for a code, such as [J2])
+    [J1]  The page
+    [J2]  ProjectChecker: looks for mistakes
+    [J3]  JoinPage: what the buttons do
+
+  RELATED FILES
+    shared-tools.js   the FileJoiner class, which does the joining
+  =====================================================================
+-->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Join the project's files</title>
+<link rel="stylesheet" href="styles.css">
+<style>
+#setup-page { grid-template-columns: 1fr; max-width: 760px; }
+#test-frame { display: block; width: 100%; height: 420px; border: 2px solid var(--border-color); }
+#results li { margin: 10px 0; }
+#results .problem { color: var(--warning-color); }
+</style>
+</head>
+<body>
+
+<!-- [J1] The page -->
+<div id="setup-page">
+  <header>
+    <h1>Join the project's files</h1>
+    <p>This makes the single file that you and other streamers use. Nothing is uploaded. Everything happens on your computer.</p>
+  </header>
+  <section>
+    <h2>1. Choose the project folder</h2>
+    <p>Pick the whole folder that this page is in. Your browser may ask if you want to "upload" it, but the files stay on your computer.</p>
+    <button type="button" class="main-button" id="choose-folder-button">Choose the project folder</button>
+    <input type="file" id="folder-picker" webkitdirectory multiple hidden>
+  </section>
+  <section>
+    <h2>2. Check for mistakes</h2>
+    <div class="status" id="check-status" role="status">Waiting for a folder.</div>
+    <ul id="results"></ul>
+    <div id="test-area" hidden>
+      <p>Here is the finished game, running as a test:</p>
+      <iframe id="test-frame" title="Test of the finished game" sandbox="allow-scripts"></iframe>
+    </div>
+  </section>
+  <section>
+    <h2>3. Save the single file</h2>
+    <button type="button" class="main-button" id="save-button" disabled>Save backseat-brigade-setup.html</button>
+    <p class="small-text space-above">Changed something? Choose the folder again to check and join the newest files.</p>
+  </section>
+</div>
+
+<script src="shared-tools.js"></script>
+<script>
+'use strict';
+
+/* ----- [J2] ProjectChecker: looks for mistakes ----- */
+
+class ProjectChecker {
+  // "files" lists every file in the folder by its path, such as "content/heroes.js".
+  constructor(files) {
+    this.files = files;
+    this.problems = [];
+  }
+
+  // Look at every file. The list of problems is empty when all is well.
+  async check() {
+    if (!this.files.has('index.html')) {
+      this.problems.push('There is no index.html here. Choose the folder that has index.html directly inside it.');
+      return this.problems;
+    }
+    const pageText = await this.files.get('index.html').text();
+    const page = new DOMParser().parseFromString(pageText, 'text/html');
+    for (const path of FileJoiner.findCodeFiles(page)) {
+      if (this.files.has(path)) {
+        const code = await this.files.get(path).text();
+        this.checkCode(path, code);
+        this.checkDirectory(path, code);
+      } else {
+        this.problems.push(`${path} is missing, but index.html needs it.`);
+      }
+    }
+    for (const link of page.querySelectorAll('link[rel="stylesheet"]')) {
+      await this.checkStyles(link.getAttribute('href'));
+    }
+    this.checkForForgottenFiles(FileJoiner.findCodeFiles(page));
+    return this.problems;
+  }
+
+  // Can the browser read this code? It is only read here, and never run.
+  checkCode(path, code) {
+    const mistake = ProjectChecker.findCodeMistake(code);
+    if (mistake) {
+      this.problems.push(
+        `${path}, near line ${mistake.line}: ${mistake.message}. ` +
+          'Check that line and the ones above it for a missing comma, quote mark or bracket.',
+      );
+    }
+  }
+
+  static findCodeMistake(code) {
+    let mistake = null;
+    const whenItFails = (event) => {
+      // The browser's message looks like "SyntaxError: ...: Unexpected token". Keep the last part.
+      mistake = { message: event.message.split(': ').pop(), line: event.lineno };
+      event.preventDefault();
+    };
+    addEventListener('error', whenItFails);
+    const script = document.createElement('script');
+    // "if (false)" makes sure the code is checked but not run.
+    script.textContent = 'if (false) {' + code + '\n}';
+    document.body.append(script);
+    script.remove();
+    removeEventListener('error', whenItFails);
+    return mistake;
+  }
+
+  // Does the directory at the top match the sections in the file?
+  checkDirectory(path, code) {
+    const listed = FileJoiner.readDirectory(code).map((line) => line.slice(0, line.indexOf(']') + 1));
+    const restOfFile = code.slice(code.indexOf('*/'));
+    const sections = [...restOfFile.matchAll(/\/\* ----- (\[[A-Z]+\d+\])/g)].map((match) => match[1]);
+    for (const label of listed) {
+      if (!sections.includes(label)) {
+        this.problems.push(`${path}: the directory lists ${label}, but there is no such section.`);
+      }
+    }
+    for (const label of sections) {
+      if (!listed.includes(label)) {
+        this.problems.push(`${path}: section ${label} is not listed in the directory at the top.`);
+      }
+    }
+  }
+
+  async checkStyles(path) {
+    if (!this.files.has(path)) {
+      this.problems.push(`${path} is missing, but index.html needs it.`);
+      return;
+    }
+    const styles = await this.files.get(path).text();
+    for (const match of styles.matchAll(/url\("([^":]+)"\)/g)) {
+      if (!this.files.has(match[1])) {
+        this.problems.push(`${match[1]} is missing, but ${path} needs it.`);
+      }
+    }
+  }
+
+  // A new code file does nothing until index.html mentions it.
+  checkForForgottenFiles(codeFiles) {
+    for (const path of this.files.keys()) {
+      const isProjectCode = /^(content|models|views|controllers)\/.*\.js$/.test(path);
+      if (isProjectCode && !codeFiles.includes(path)) {
+        this.problems.push(`${path} is not used yet. Add it to the list of code files in index.html, section [I10].`);
+      }
+    }
+  }
+}
+
+/* ----- [J3] JoinPage: what the buttons do ----- */
+
+class JoinPage {
+  constructor() {
+    this.finishedText = '';
+    const picker = getElement('folder-picker');
+    getElement('choose-folder-button').onclick = () => picker.click();
+    picker.onchange = async () => {
+      await this.useFolder([...picker.files]);
+      picker.value = ''; // so the same folder can be chosen again
+    };
+    getElement('save-button').onclick = () => {
+      downloadFile(this.finishedText, 'backseat-brigade-setup.html', 'text/html');
+    };
+  }
+
+  async useFolder(chosenFiles) {
+    if (chosenFiles.length === 0) {
+      return;
+    }
+    this.finishedText = '';
+    getElement('save-button').disabled = true;
+    getElement('test-area').hidden = true;
+    this.showStatus('Checking the files...');
+
+    // A path looks like "my-folder/content/heroes.js". Leave out the first folder.
+    const files = new Map();
+    for (const file of chosenFiles) {
+      files.set(file.webkitRelativePath.split('/').slice(1).join('/'), file);
+    }
+    const problems = await new ProjectChecker(files).check();
+    if (problems.length > 0) {
+      this.showProblems(problems);
+      return;
+    }
+
+    const readText = (path) => files.get(path).text();
+    const readAsAddress = (path) => createDataAddress(files.get(path));
+    const joinedText = await new FileJoiner(readText, readAsAddress).join(await readText('index.html'));
+
+    this.showStatus('The files look fine. Starting the game to test it...');
+    const runningProblems = await this.testGame(joinedText);
+    if (runningProblems.length > 0) {
+      this.showProblems(runningProblems);
+      return;
+    }
+    this.finishedText = joinedText;
+    getElement('save-button').disabled = false;
+    this.showStatus('Everything works. The single file is ready to save.', 'good');
+  }
+
+  // Run the finished game in a small window for 3 seconds and listen for mistakes.
+  // The window is closed off, so the test can't touch any saved progress.
+  testGame(joinedText) {
+    const listener = `<script>
+      addEventListener('error', (event) => parent.postMessage({ mistake: event.message }, '*'));
+      addEventListener('unhandledrejection', (event) => parent.postMessage({ mistake: String(event.reason) }, '*'));
+      setTimeout(() => {
+        const hasStarted = typeof game !== 'undefined' && game.time > 0;
+        parent.postMessage({ isFinished: true, hasStarted }, '*');
+      }, 3000);
+    <\/script>`;
+    const frame = getElement('test-frame');
+    getElement('test-area').hidden = false;
+    frame.scrollIntoView({ block: 'nearest' });
+    return new Promise((whenDone) => {
+      const problems = [];
+      const whenMessageArrives = (event) => {
+        if (event.source !== frame.contentWindow) {
+          return;
+        }
+        if (event.data.mistake) {
+          problems.push('The game stopped with this message: ' + event.data.mistake);
+        }
+        if (event.data.isFinished) {
+          removeEventListener('message', whenMessageArrives);
+          if (!event.data.hasStarted && problems.length === 0) {
+            problems.push('The game did not start.');
+          }
+          whenDone([...new Set(problems)]); // leave out repeated messages
+        }
+      };
+      addEventListener('message', whenMessageArrives);
+      frame.srcdoc = joinedText.replace('<head>', () => '<head>' + listener);
+    });
+  }
+
+  showStatus(text, mood = '') {
+    const status = getElement('check-status');
+    status.textContent = text;
+    status.className = 'status ' + mood;
+    getElement('results').replaceChildren();
+  }
+
+  showProblems(problems) {
+    const count = problems.length === 1 ? '1 problem' : problems.length + ' problems';
+    this.showStatus(`Found ${count}. Fix this in the project folder, then choose the folder again.`, 'bad');
+    const items = problems.map((problem) => createElement('li', { className: 'problem' }, problem));
+    getElement('results').replaceChildren(...items);
+  }
+}
+
+new JoinPage();
+</script>
+</body>
+</html>

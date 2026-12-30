@@ -1,0 +1,221 @@
+/* =====================================================================
+   STYLES                                          styles.css
+
+   WHAT THIS FILE IS FOR
+   How the setup page looks. Each block names some parts of the page, then
+   lists how they should look. The game strip is drawn by the program instead.
+
+   IN THIS FILE  (press Ctrl+F and search for a code, such as [Y2])
+     [Y1]  The lettering and the colors
+     [Y2]  The columns, headings and text
+     [Y3]  Boxes, menus, buttons and messages
+     [Y4]  The "Your look" section
+     [Y5]  The game strip, and how it looks inside OBS
+     [Y6]  Phones and other narrow screens
+   ===================================================================== */
+
+/* ----- [Y1] The lettering and the colors ----- */
+
+/* This font has its own license. See the "fonts" folder. */
+@font-face {
+  font-family: "Jersey 15";
+  src: url("fonts/jersey-15.woff2") format("woff2");
+  font-weight: 400;
+}
+
+/* The colors. Change one here, and it changes everywhere. */
+:root {
+  --page-color: #17131f;
+  --box-color: #120e1a;
+  --border-color: #5b4a80;
+  --green: #a6cf4e;
+  --gold: #ffd061;
+  --text-color: #f6f1e4;
+  --soft-text-color: #cfc4e2;
+  --warning-color: #ffab85;
+}
+
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  background: var(--page-color);
+  color: var(--text-color);
+  font: 400 22px/1.35 "Jersey 15", monospace;
+}
+
+/* ----- [Y2] The columns, headings and text ----- */
+
+/* The page has two columns. Parts marked "wide" use both. */
+#setup-page {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 28px 40px;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 28px 24px 40px;
+}
+header, .wide { grid-column: 1 / -1; }
+section { min-width: 0; }
+
+/* Headings and text */
+h1, h2, h3 { font-weight: 400; }
+h1 { margin: 0 0 8px; color: var(--green); font-size: 54px; line-height: 1; }
+h2 { margin: 0 0 8px; color: var(--gold); font-size: 31px; }
+h3 { margin: 24px 0 10px; color: var(--green); font-size: 26px; }
+p { margin: 0 0 12px; }
+ol { margin: 0; padding-left: 26px; }
+li { margin: 6px 0; }
+.small-text { color: var(--soft-text-color); }
+table { border-collapse: collapse; }
+td { padding: 4px 14px 4px 0; vertical-align: top; }
+td:first-child { color: var(--green); white-space: nowrap; }
+
+/* ----- [Y3] Boxes, menus, buttons and messages ----- */
+
+/* Boxes, menus and sliders */
+label { display: block; margin: 12px 0 4px; }
+input[type="text"], input[type="number"], select {
+  width: 100%;
+  padding: 9px 11px;
+  background: var(--box-color);
+  border: 2px solid var(--border-color);
+  border-radius: 0;
+  color: var(--text-color);
+  font: inherit;
+}
+input[type="range"] { width: 100%; accent-color: var(--green); }
+input[type="color"] {
+  width: 100%;
+  height: 44px;
+  padding: 3px;
+  background: var(--box-color);
+  border: 2px solid var(--border-color);
+}
+
+/* Buttons */
+button {
+  padding: 9px 14px;
+  background: var(--box-color);
+  border: 2px solid var(--border-color);
+  color: var(--text-color);
+  font: inherit;
+  cursor: pointer;
+}
+button:hover { border-color: var(--green); }
+button.main-button {
+  width: 100%;
+  padding: 13px;
+  background: var(--green);
+  border-color: var(--green);
+  color: #17200a;
+  font-size: 26px;
+}
+button.main-button:hover { background: #c3e676; }
+:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+
+/* Things placed side by side */
+.row { display: flex; flex-wrap: wrap; gap: 8px; }
+.row input { flex: 1; min-width: 0; }
+.space-above { margin-top: 12px; }
+
+/* Messages */
+.status { margin: 8px 0 0; padding: 8px 11px; background: var(--box-color); }
+.status.good { color: var(--green); }
+.status.bad { color: var(--warning-color); }
+.error { margin: 8px 0 0; color: var(--warning-color); }
+.error:empty { display: none; }
+
+/* ----- [Y4] The "Your look" section ----- */
+
+/* The three ready-made parties */
+#party-buttons { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+#party-buttons button { padding: 0 0 10px; text-align: center; }
+#party-buttons button[aria-pressed="true"] { border-color: var(--gold); color: var(--gold); }
+
+/* The cards. As many fit in a row as there is room for. */
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(196px, 1fr)); gap: 14px; }
+#cards-scenery { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+.card { min-width: 0; padding: 10px; background: #1f182c; border: 2px solid #3c3056; }
+.card > b { display: block; margin-bottom: 4px; font-weight: 400; }
+.card label { margin: 8px 0 2px; }
+.card button { width: 100%; margin-top: 8px; }
+.card .small-text { margin: 6px 0 0; }
+.card .tick-box { display: flex; align-items: center; gap: 8px; margin: 6px 0; }
+.card .tick-box input { flex: none; width: 20px; height: 20px; accent-color: var(--green); }
+#party-buttons canvas, .card canvas { margin-bottom: 8px; background: #1d1830; }
+#names-and-colors {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 4px 18px;
+}
+
+/* The font license */
+summary { color: var(--green); cursor: pointer; }
+pre {
+  max-height: 320px;
+  padding: 12px;
+  overflow: auto;
+  background: var(--box-color);
+  color: var(--soft-text-color);
+  font: 14px/1.45 monospace;
+  white-space: pre-wrap;
+}
+
+/* ----- [Y5] The game strip, and how it looks inside OBS ----- */
+
+/* On the setup page it stays at the bottom of the window. */
+canvas { display: block; width: 100%; image-rendering: pixelated; }
+#game-strip {
+  position: sticky;
+  bottom: 0;
+  /* This checkered pattern shows which parts are see-through. */
+  background: repeating-conic-gradient(#39424d 0 25%, #323a44 0 50%) 0 0 / 36px 36px;
+  border-top: 3px solid var(--border-color);
+}
+
+/* Inside OBS: hide the setup page and make the background see-through. */
+body.stream-mode { background: transparent; overflow: hidden; }
+body.stream-mode #setup-page { display: none; }
+body.stream-mode #game-strip {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  background: none;
+  border: 0;
+}
+
+/* The backup buttons that appear inside OBS */
+#stream-tools {
+  position: fixed;
+  top: 8px;
+  left: 50%;
+  z-index: 9;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  max-width: 1340px;
+  padding: 8px 10px;
+  background: var(--page-color);
+  border: 2px solid var(--border-color);
+  transform: translateX(-50%);
+}
+#stream-tools[hidden] { display: none; }
+#stream-tools textarea {
+  width: 420px;
+  height: 52px;
+  background: var(--box-color);
+  border: 2px solid var(--border-color);
+  color: var(--text-color);
+  font: 14px monospace;
+  resize: none;
+}
+
+/* ----- [Y6] Phones and other narrow screens ----- */
+
+/* Use one column instead of two. */
+@media (max-width: 820px) {
+  #setup-page, #party-buttons { grid-template-columns: 1fr; }
+}

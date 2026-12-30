@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!--
+  =====================================================================
+  BACKSEAT BOTTOM BAR BRIGADE
+
+  WHAT THIS FILE IS FOR
+  The setup page: its text, boxes and buttons. The game is at the bottom.
+
+  IN THIS FILE  (press Ctrl+F and search for a code, such as [I2])
+    [I1]  Your channel
+    [I2]  Your channel point reward
+    [I3]  Your look
+    [I4]  Put it on stream
+    [I5]  Back up and restore
+    [I6]  Try it
+    [I7]  Lists of commands
+    [I8]  Licenses and version
+    [I9]  The game
+    [I10] The list of code files
+
+  NEW TO CODE? Read README.md first.
+  =====================================================================
+-->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Backseat Bottom Bar Brigade</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<!-- ===== THE SETUP PAGE ===== -->
+<div id="setup-page">
+  <header>
+    <h1>Backseat Bottom Bar Brigade</h1>
+    <p>A tiny adventure along the bottom of your stream. Viewers join your party, and you travel, fight and share the treasure together. It's running at the bottom of this page.</p>
+  </header>
+
+  <!-- [I1] Your channel -->
+  <section>
+    <h2>1. Your channel</h2>
+    <label for="channel">Twitch channel name</label>
+    <div class="row">
+      <input id="channel" type="text" autocomplete="off" spellcheck="false">
+      <button type="button" id="connect-button">Connect</button>
+    </div>
+    <div class="status" id="connection-status" role="status">Not connected</div>
+
+    <label for="join-method">How viewers join</label>
+    <select id="join-method">
+      <option value="points">Channel points</option>
+      <option value="both">Channel points or !join</option>
+      <option value="free">!join, free for everyone</option>
+    </select>
+
+    <label for="line-limit">Longest waiting line</label>
+    <select id="line-limit">
+      <option value="0">No line, join only when there is room</option>
+      <option value="3">3 viewers</option>
+      <option value="5">5 viewers</option>
+      <option value="10">10 viewers</option>
+      <option value="20">20 viewers</option>
+      <option value="50">50 viewers</option>
+      <option value="all">No limit</option>
+    </select>
+
+    <label for="point-cost">Points shown on the strip</label>
+    <input id="point-cost" type="text" inputmode="numeric" maxlength="7">
+  </section>
+
+  <!-- [I2] Your channel point reward -->
+  <section id="reward-section">
+    <h2>2. Your channel point reward</h2>
+    <p id="sign-in-help" hidden>The game can do this for you. Finish step 4, then in OBS right-click the game, choose Interact, move the mouse over the game and click Sign in to Twitch. It makes the reward with the price from step 1, and refunds viewers when there is no room. To set it up by hand instead:</p>
+    <ol>
+      <li>In Twitch, open Creator Dashboard, Viewer Rewards, Channel Points, Manage Rewards.</li>
+      <li>Add a custom reward named Join the party, with the same cost.</li>
+      <li>Turn on "Require Viewer to Enter Text". This part matters, since it's how the game sees the reward.</li>
+      <li>For the prompt, use: Type sword, bow or steal.</li>
+      <li>Leave "Skip Reward Requests Queue" off, so you can refund someone if the line is full.</li>
+    </ol>
+    <div class="status" id="reward-status" role="status"></div>
+    <div class="row space-above">
+      <button type="button" id="forget-reward-button">Use a different reward</button>
+    </div>
+  </section>
+
+  <!-- [I3] Your look. The code fills in the empty boxes here (views/setup-page.js). -->
+  <section class="wide">
+    <h2>3. Your look</h2>
+    <p>Start with a ready-made party. Then swap any piece, or use your own pictures.</p>
+    <div id="party-buttons"></div>
+    <h3>Your side</h3>
+    <div class="cards" id="cards-you"></div>
+    <h3>Enemies and treasure</h3>
+    <div class="cards" id="cards-enemy"></div>
+    <h3>Scenery</h3>
+    <div class="cards" id="cards-scenery"></div>
+    <h3>Names and colors</h3>
+    <div id="names-and-colors"></div>
+    <p class="small-text space-above">For your own pictures, use a PNG or GIF with a see-through background, with the character facing right. One full-body picture is enough, and the game makes it walk and fight. Animated GIFs work too. Only use art you made or have permission to use.</p>
+    <div class="status bad" id="look-message" role="status" hidden></div>
+  </section>
+
+  <!-- [I4] Put it on stream -->
+  <section>
+    <h2>4. Put it on stream</h2>
+    <label for="background">Background</label>
+    <select id="background">
+      <option value="on">Scenery</option>
+      <option value="off">See-through, characters only</option>
+    </select>
+    <label for="player-name">Your name in the game</label>
+    <input id="player-name" type="text" maxlength="14">
+    <label for="pet-name">Your pet's name</label>
+    <input id="pet-name" type="text" maxlength="14">
+    <label for="sound-volume">Sound</label>
+    <input id="sound-volume" type="range" min="0" max="1" step=".05">
+    <p class="space-above"><button type="button" class="main-button" id="save-file-button">Save my OBS file</button></p>
+    <p class="error" id="save-message" role="status"></p>
+    <p class="small-text">In OBS, add a Browser source, tick Local file and pick the saved file. Set width 1920 and height 210, then drag it to the bottom.</p>
+  </section>
+
+  <!-- [I5] Back up and restore -->
+  <section id="backup-section">
+    <h2>5. Back up and restore</h2>
+    <p>Your viewers' progress is saved inside OBS. To back it up, right-click the game in OBS, choose Interact, move the mouse over the game and click Back up.</p>
+    <div class="row">
+      <button type="button" id="backup-file-button">Choose a backup file</button>
+    </div>
+    <input type="file" id="backup-file" accept=".json,.txt,application/json,text/plain" hidden>
+    <label for="backup-text">Or paste copied backup text</label>
+    <div class="row">
+      <input id="backup-text" type="text" autocomplete="off" spellcheck="false">
+      <button type="button" id="backup-text-button">Use it</button>
+    </div>
+    <p class="error" id="backup-error" role="status"></p>
+    <div id="backup-ready-box" hidden>
+      <div class="status good" id="backup-ready-text" role="status"></div>
+      <div class="row space-above">
+        <button type="button" id="backup-look-button">Also load its look and settings</button>
+        <button type="button" id="backup-cancel-button">Don't restore this</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- [I6] Try it -->
+  <section>
+    <h2>Try it</h2>
+    <div class="row">
+      <button type="button" id="add-one-button">Add a test viewer</button>
+      <button type="button" id="add-seven-button">Add 7</button>
+      <button type="button" id="heal-button">Heal</button>
+      <button type="button" id="next-stage-button">Next stage</button>
+    </div>
+    <form id="test-message-form">
+      <label for="test-message">Type as a test viewer</label>
+      <div class="row">
+        <input id="test-message" type="text" placeholder="!bow" autocomplete="off">
+        <button>Send</button>
+      </div>
+    </form>
+  </section>
+
+  <!-- [I7] Lists of commands -->
+  <section>
+    <h2>What viewers type</h2>
+    <table>
+      <tr><td>!sword, !bow, !steal</td><td>Change how you fight</td></tr>
+      <tr><td>!buy weapon</td><td>Spend gold on a better weapon</td></tr>
+      <tr><td>!buy armor</td><td>Spend gold on better armor</td></tr>
+      <tr><td>!give 50</td><td>Give gold to the poor. The village grows and everyone gets tougher</td></tr>
+      <tr><td>!me</td><td>Show your level, gold and gear</td></tr>
+      <tr><td>!leave</td><td>Go home with everything you have</td></tr>
+    </table>
+  </section>
+  <section>
+    <h2>What you type</h2>
+    <table>
+      <tr><td>!heal</td><td>Heal the whole party, every 60 seconds</td></tr>
+      <tr><td>!kick name</td><td>Send someone home</td></tr>
+      <tr><td>!pause, !resume</td><td>Stop and start the adventure</td></tr>
+      <tr><td>!skip</td><td>Jump to the next stage</td></tr>
+    </table>
+    <p class="small-text space-above">Mods can use these too.</p>
+  </section>
+
+  <!-- [I8] Licenses and version. Both licenses must stay with every copy of the game. -->
+  <section class="wide">
+    <p class="small-text">Copyright 2026 RangerElite1620. Free to use on your own stream.</p>
+    <details>
+      <summary>Game license</summary>
+<pre>BACKSEAT BOTTOM BAR BRIGADE
+Copyright (c) 2026 RangerElite1620. All rights reserved.
+
+You may, for free:
+- Use the game on your own streams and in your own videos, including ones that
+  earn money.
+- Choose your own settings, names and pictures, and keep backup copies.
+- Read the code to learn from it.
+
+Unless RangerElite1620 gives you written permission, you may not:
+- Sell the game or its code.
+- Share or upload copies of the game or its code, changed or unchanged. Please
+  share a link to the official page instead.
+- Release a game or another product that is based on the code or artwork.
+
+Pictures that you add to the game still belong to you or their owners.
+
+The font, Jersey 15, is not covered by this text. It has its own license, the
+SIL Open Font License 1.1, which comes with every copy of the game.
+
+The game is provided "as is", without any warranty. As far as the law allows,
+RangerElite1620 is not responsible for any loss or damage that comes from
+using it.
+
+This game is not made or endorsed by Twitch or OBS.</pre>
+    </details>
+    <details>
+      <summary>Font credit and license</summary>
+      <p class="small-text space-above">The lettering is Jersey 15, used under the SIL Open Font License 1.1.</p>
+<pre>Copyright 2023 The Soft Type Project Authors (https://github.com/scfried/soft-type-jersey)
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is copied below, and is also available with a FAQ at:
+http://scripts.sil.org/OFL
+
+
+-----------------------------------------------------------
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+-----------------------------------------------------------
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded,
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+&quot;Font Software&quot; refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+&quot;Reserved Font Name&quot; refers to any names specified as such after the
+copyright statement(s).
+
+&quot;Original Version&quot; refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+&quot;Modified Version&quot; refers to any derivative made by adding to, deleting,
+or substituting -- in part or in whole -- any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+&quot;Author&quot; refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION &amp; CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED &quot;AS IS&quot;, WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.</pre>
+    </details>
+    <p class="small-text space-above" id="version-text"></p>
+  </section>
+</div>
+
+<!-- [I9] The game. The code draws everything inside this canvas. -->
+<div id="game-strip">
+  <canvas id="game-canvas" width="1920" height="210" role="img" aria-label="Backseat Bottom Bar Brigade game strip"></canvas>
+</div>
+
+<!-- The streamer's settings are written here when the OBS file is made. -->
+<script type="application/json" id="file-settings">{}</script>
+
+<!-- [I10] The list of code files. A new file only works after it is added here. -->
+<script>
+'use strict'; // asks the browser to be strict about mistakes
+
+// Keep a clean copy of this page, made before anything on it changes.
+// The OBS file is made from this copy.
+const untouchedPage = document.documentElement.cloneNode(true);
+</script>
+
+<!-- Helpers that every file can use -->
+<script src="shared-tools.js"></script>
+
+<!-- Content: things you can easily change or add -->
+<script src="content/game-settings.js"></script>
+<script src="content/heroes.js"></script>
+<script src="content/enemies.js"></script>
+<script src="content/pets-and-treasure.js"></script>
+<script src="content/scenery.js"></script>
+
+<!-- Views: what you see -->
+<script src="views/pixel-art-tools.js"></script>
+<script src="views/own-pictures.js"></script>
+<script src="views/game-world.js"></script>
+<script src="views/text-and-panels.js"></script>
+<script src="views/setup-page.js"></script>
+
+<!-- Models: facts and rules -->
+<script src="models/fighters.js"></script>
+<script src="models/game-rules.js"></script>
+<script src="models/streamer-settings.js"></script>
+<script src="models/saves-and-backups.js"></script>
+
+<!-- Controllers: react to events. The last file starts the game, so keep it last. -->
+<script src="controllers/twitch-chat.js"></script>
+<script src="controllers/twitch-sign-in.js"></script>
+<script src="controllers/setup-page-buttons.js"></script>
+<script src="controllers/game-clock-and-sound.js"></script>
+</body>
+</html>
